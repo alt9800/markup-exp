@@ -35,6 +35,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border:1px solid #dde;padding:6px 10px;text-align:left;vertical-align:top}
 th{background:#f5f7fa;white-space:nowrap}
 a{color:#1f4f8f}
+.recruit{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.recruit > div{flex:1 1 260px}
+.recruit .qr img{display:block;width:clamp(120px,30vw,160px);height:auto}
 </style></head>
 <body>
 <header>
@@ -103,16 +106,19 @@ a{color:#1f4f8f}
 
 <section>
   <h2>ソフトウェア技術者を募集しています</h2>
-  <div class="box">
-    <p>水門を遠隔で見守り・操作するための仕組みを、一緒に作る方を探しています。</p>
-    <ul>
-      <li>サービスのスケーリング</li>
-      <li>情シス業務</li>
-      <!-- 項目はここに追加 -->
-      <li><img src="./images/QR-recruit.png"></img></li>
-    </ul>
-    <p>連絡先: https://noritetsu.com/recruit/</p>
-
+  <div class="box recruit">
+    <div>
+      <p>水門を遠隔で見守り・操作するための仕組みを、一緒に作る方を探しています。</p>
+      <ul>
+        <li>サービスのスケーリング</li>
+        <li>情シス業務</li>
+        <!-- 項目はここに追加 -->
+      </ul>
+      <p>連絡先: <a href="https://noritetsu.com/recruit/">https://noritetsu.com/recruit/</a></p>
+    </div>
+    <a href="https://noritetsu.com/recruit/" class="qr">
+      <img src="./images/QR-recruit.png" alt="採用ページへのQRコード" width="160" height="160">
+    </a>
   </div>
 </section>
 
