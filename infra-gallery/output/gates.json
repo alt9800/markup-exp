@@ -1,0 +1,69 @@
+{
+  "description": "開度 opening は 0=全閉〜1=全開。ノードの translation = axis_gltf × stroke_m × opening",
+  "gates": [
+    {
+      "id": 1,
+      "label": "1号ゲート",
+      "node": "Gate_Leaf_1",
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "axis_model_zup": [
+        0,
+        0,
+        1
+      ],
+      "stroke_m": 1.45,
+      "animation": "Gate_1_Open"
+    },
+    {
+      "id": 2,
+      "label": "2号ゲート",
+      "node": "Gate_Leaf_2",
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "axis_model_zup": [
+        0,
+        0,
+        1
+      ],
+      "stroke_m": 1.45,
+      "animation": "Gate_2_Open"
+    },
+    {
+      "id": 3,
+      "label": "3号ゲート",
+      "node": "Gate_Leaf_3",
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "axis_model_zup": [
+        0,
+        0,
+        1
+      ],
+      "stroke_m": 1.45,
+      "animation": "Gate_3_Open"
+    }
+  ],
+  "groups": [
+    {
+      "id": "all",
+      "label": "3門連動",
+      "gates": [
+        1,
+        2,
+        3
+      ],
+      "animation": "Gates_All_Open"
+    }
+  ],
+  "animation_note": "各アニメーションは長さ1秒。再生位置[s] = 開度"
+}

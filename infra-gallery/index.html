@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>実験サイト: 磯鳥水門 | 土木インフラをClaudeと一緒にモデリングしてみた。</title>
+<meta property="og:title" content="実験サイト: 磯鳥水門">
+<meta property="og:image" content="images/poster/01_hero_river_oblique.png">
+<!-- オフライン用: model-viewer.min.js を同じフォルダに保存し、src を "./model-viewer.min.js" に変える -->
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#fff;color:#222;line-height:1.7}
+header,section,footer{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:clamp(20px,4.5vw,32px);margin:8px 0 0}
+h2{font-size:clamp(17px,3vw,22px);border-bottom:1px solid #ccd;padding-bottom:4px;margin-top:24px}
+.sub{color:#555;font-size:clamp(13px,2.5vw,16px)}
+.hero{width:100%;height:auto;display:block;margin-top:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+figure{margin:0}
+model-viewer{width:100%;height:clamp(260px,45vh,460px);background:#f2f2f2}
+figcaption{font-size:14px;padding:4px 0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px}
+.ctl input{flex:1}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:8px}
+.shots img{width:100%;height:auto;display:block;background:#f2f2f2}
+.map{width:100%;height:clamp(320px,60vh,600px);border:1px solid #ccd}
+.note{font-size:13px;color:#555}
+.box{background:#f5f7fa;border:1px solid #dde;padding:12px 16px}
+footer{color:#555;font-size:14px;border-top:1px solid #ccd;margin-top:24px}
+h3{font-size:clamp(15px,2.6vw,18px);margin:20px 0 6px}
+.lead{width:100%;height:auto;display:block;background:#f2f2f2;margin:8px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:8px}
+.two img{width:100%;height:auto;display:block;background:#f2f2f2}
+.shots figcaption,.two figcaption{font-size:13px;color:#555}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid #dde;padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f5f7fa;white-space:nowrap}
+a{color:#1f4f8f}
+</style></head>
+<body>
+<header>
+  <h1>実験サイト: 磯鳥水門</h1>
+  <div class="sub">磯鳥堰 太田川水門 / 土木インフラをClaudeと一緒にモデリングしてみた。</div>
+  <img class="hero" src="images/poster/01_hero_river_oblique.png" alt="磯鳥堰 太田川水門を川側から見た3Dモデル">
+</header>
+
+<section>
+  <h2>3Dモデル</h2>
+  <div class="g" id="g"></div>
+</section>
+
+<section>
+  <h2>実験サイトの場所</h2>
+  <iframe class="map" src="viewer.html" title="磯鳥堰 太田川水門 配置・開閉確認" loading="lazy"></iframe>
+  <p class="note">航空写真: 国土地理院 シームレス空中写真。地図は通信が必要です。<a href="viewer.html">全画面で開く</a></p>
+</section>
+
+<section>
+  <h2>カット</h2>
+  <div class="shots" id="shots"></div>
+</section>
+
+<section id="mock">
+  <h2>水門モック（手回し・3Dプリント）</h2>
+  <p>ラックとピニオンでゲート板を上下させる、卓上サイズの水門模型です。ハンドルを回すと板が上がり、歯車のかみ合いがそのまま見えます。部品はすべて3Dプリンタで出力します。</p>
+  <img class="lead" src="images/mock/04_parts_manual_low.png" alt="水門モックの全部品を並べた図" loading="lazy">
+
+  <h3>もともとは展示会向けの電動模型でした</h3>
+  <p>最初に作ったのは、Web API を呼ぶと Raspberry Pi 経由で水門が開閉する電動の模型で、展示会で動かすためのものでした【展示会名・時期を要記入】。動きはしましたが、形状の設計から詰めていればもっと丈夫に作れた、という反省が残りました。</p>
+  <p>そこで今回は機構を3Dモデルの段階から作り直しています。まず手回し版を仕上げ、同じ本体に電動ユニットを後付けする順番です。</p>
+
+  <h3>しくみ</h3>
+  <ul>
+    <li>歯車はモジュール 1.5。12 歯の入力ピニオン → 36 歯 + 同軸 12 歯 → ゲート板と一体のラック、減速比 3 : 1</li>
+    <li>ハンドル 1 回転でゲートが 18.85 mm 上がり、全開までの行程は約 50 mm（32 段のクリックで止まる）</li>
+    <li>全閉まで下ろしてもラックが歯車から外れない長さ</li>
+    <li>手回し版は部品 7 点、すべてサポートなしで出力。組立は M3 のなべ小ねじ 8 本（M3×12 が 4 本、M3×20 が 4 本）</li>
+    <li>本体は幅 124 mm、高さ約 19 cm</li>
+  </ul>
+  <div class="two">
+    <figure><img src="images/mock/02_parts_manual_top_labeled.png" alt="手回し版の全部品（部品名入り）" loading="lazy"><figcaption>手回し版の全部品</figcaption></figure>
+    <figure><img src="images/mock/10_gears_closeup.png" alt="歯車まわり" loading="lazy"><figcaption>歯車まわり（ふたを透かした図）</figcaption></figure>
+  </div>
+  <div class="shots" id="mockshots" style="margin-top:8px"></div>
+
+  <h3>電動化</h3>
+  <p>モータと基板は上に積まず、ギアボックスの背面に取り付けます。モータは 28BYJ-48 で、入力軸と同軸に付けてスリーブで歯車を回します。手回し版から刷り直すのは 2 部品、追加は 2 部品です。設計まで終わっていて、出力はこれからです。</p>
+  <div class="two">
+    <figure><img src="images/mock/12_motor_back.png" alt="電動版を背面から見た図" loading="lazy"><figcaption>電動版の背面。モータ台と電装デッキ</figcaption></figure>
+    <figure><img src="images/mock/06_parts_motor_angle.png" alt="電動版の全部品" loading="lazy"><figcaption>電動版の全部品（モータと基板は仮の形状）</figcaption></figure>
+  </div>
+
+  <h3>量産計画</h3>
+  <p>全部を刷ってから合わないと分かるとフィラメントが無駄になるので、小さい試験片から順に確かめて進めます。</p>
+  <table>
+    <tr><th>1</th><td>試験片でねじ穴の径を決める</td><td>済み。PLA では設計値 φ3.3 が M3 のねじ込みにちょうど良い（初版の φ2.8 は固すぎた）</td></tr>
+    <tr><th>2</th><td>接合部だけを先に刷って組む</td><td>フレーム側は確認済み。ギアボックス側はこれから</td></tr>
+    <tr><th>3</th><td>本体を刷る</td><td>1 台あたり 7 部品、体積は合計で約 240 cm³（中まで詰めた場合の値）</td></tr>
+    <tr><th>4</th><td>組み立てる</td><td>ねじ 8 本。工具はドライバー 1 本</td></tr>
+    <tr><th>5</th><td>電動ユニットを足す</td><td>背面ブラケット・スリーブ・モータ・ドライバ基板</td></tr>
+  </table>
+  <p class="note">材料やノズルを変えたら 1 からやり直します。</p>
+  <table style="margin-top:8px">
+    <tr><th>台数</th><td>【要記入】</td></tr>
+    <tr><th>時期</th><td>【要記入】</td></tr>
+    <tr><th>用途・配布先</th><td>【要記入】</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>ソフトウェア技術者を募集しています</h2>
+  <div class="box">
+    <p>水門を遠隔で見守り・操作するための仕組みを、一緒に作る方を探しています。</p>
+    <ul>
+      <li>サービスのスケーリング</li>
+      <li>情シス業務</li>
+      <!-- 項目はここに追加 -->
+    </ul>
+    <p>連絡先: 【要記入】</p>
+  </div>
+</section>
+
+<footer>
+  Powered by 乗富鉄工所を中心とする共同体【正式名称・表記を要確認】
+</footer>
+
+<script>
+// ===== ここだけ編集 =====
+const models = [
+  { src: "output/isotori_otagawa_gate.glb",         label: "水門単体" },
+  { src: "output/isotori_otagawa_gate_diorama.glb", label: "ジオラマ" },
+];
+const shots = [
+  "02_front_elevation.png", "03_land_side.png", "04_hoist_closeup.png",
+  "05_low_angle_portrait.png", "06_golden_hour.png",
+  "10a_gate_closed.png", "10b_gate_half.png", "10c_gate_open.png",
+  "12_kit_assembled.png", "13_kit_exploded.png",
+];
+// 水門モックの節のカット [ファイル名, 説明]
+const mockShots = [
+  ["07_hero_closed.png", "全閉"], ["08_hero_open.png", "全開"],
+  ["11_front_elevation.png", "正面（半開）"], ["09_exploded_manual.png", "分解図"],
+];
+// GLB内のアニメーション(長さ1秒、再生位置[s]=開度)
+const ANIM = "Gates_All_Open";
+// =======================
+
+const g = document.getElementById("g");
+for (const m of models) {
+  const fig = document.createElement("figure");
+  const mv = document.createElement("model-viewer");
+  mv.setAttribute("src", m.src);
+  mv.setAttribute("camera-controls", "");
+  mv.setAttribute("auto-rotate", "");
+  mv.setAttribute("alt", m.label);
+  mv.setAttribute("animation-name", ANIM);
+  const ctl = document.createElement("label");
+  ctl.className = "ctl";
+  ctl.innerHTML = '<span>ゲート開度</span><input type="range" min="0" max="100" value="0"><output>0%</output>';
+  const [inp, out] = [ctl.querySelector("input"), ctl.querySelector("output")];
+  mv.addEventListener("load", () => { mv.pause(); mv.currentTime = 0; });
+  inp.addEventListener("input", () => {
+    out.value = inp.value + "%";
+    mv.pause();
+    mv.currentTime = inp.value / 100 * 0.999;
+  });
+  const cap = document.createElement("figcaption");
+  cap.textContent = m.label;
+  fig.append(mv, ctl, cap);
+  g.append(fig);
+}
+const sh = document.getElementById("shots");
+for (const s of shots) {
+  const img = document.createElement("img");
+  img.src = "images/poster/" + s;
+  img.loading = "lazy";
+  img.alt = s.replace(/\.png$/, "");
+  sh.append(img);
+}
+const ms = document.getElementById("mockshots");
+for (const [file, text] of mockShots) {
+  const fig = document.createElement("figure");
+  const img = document.createElement("img");
+  img.src = "images/mock/" + file;
+  img.loading = "lazy";
+  img.alt = text;
+  const cap = document.createElement("figcaption");
+  cap.textContent = text;
+  fig.append(img, cap);
+  ms.append(fig);
+}
+</script>
+</body></html>

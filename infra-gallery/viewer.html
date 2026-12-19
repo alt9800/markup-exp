@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>太田川水門 配置確認</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.119.0/Build/Cesium/Cesium.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/cesium@1.119.0/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<style>
+  html, body, #c { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  #ui { position: absolute; top: 8px; left: 8px; background: rgba(255,255,255,.92); color: #222; border: 1px solid #ccd; padding: 10px 12px; border-radius: 6px; font-size: 13px; min-width: 250px; }
+  #ui button { margin: 4px 2px 0 0; }
+  #ui h2 { font-size: 13px; margin: 10px 0 4px; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 5.5em 1fr 3em; align-items: center; gap: 6px; margin: 2px 0; }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; }
+  .row.all { border-top: 1px solid #ccd; margin-top: 6px; padding-top: 6px; }
+  input[type=range] { width: 100%; }
+</style>
+</head>
+<body>
+<div id="c"></div>
+<div id="ui">
+  磯鳥堰 太田川水門 — 配置・開閉確認<br>
+  <button data-v="top">真上</button><button data-v="river">川側から</button><button data-v="land">陸側から</button>
+  <label><input type="checkbox" id="dio"> ジオラマ地形</label>
+  <h2>ゲート開度</h2>
+  <div id="gates"></div>
+</div>
+<script>
+// 地形データなし(楕円体面)で見るため、モデルを楕円体高ぶん下げて水面=写真面にしている。
+// 開度は output/gates.json の定義に従い、各扉体ノードの translation を直接動かす
+// (GLB内のアニメーション Gate_n_Open / Gates_All_Open を再生位置=開度で使っても同じ結果)。
+const viewer = new Cesium.Viewer("c", {
+  baseLayer: new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({
+    url: "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",
+    maximumLevel: 18, credit: "国土地理院 シームレス空中写真" })),
+  baseLayerPicker: false, geocoder: false, timeline: false, animation: false,
+  homeButton: false, sceneModePicker: false, navigationHelpButton: false, fullscreenButton: false,
+});
+// 太陽位置は時刻で決まるので、日本時間の正午前後に固定 (夜に開くと真っ暗になるため)
+viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2026-05-15T02:00:00Z");
+viewer.clock.shouldAnimate = false;
+viewer.scene.globe.enableLighting = false;
+
+let model, center, info, cfg;
+const opening = {};                       // gate id -> 0..1
+
+function applyOpening() {
+  if (!model || !model.ready) return;
+  for (const g of cfg.gates) {
+    const a = g.axis_gltf, d = g.stroke_m * (opening[g.id] || 0);
+    model.getNode(g.node).matrix = Cesium.Matrix4.fromTranslation(new Cesium.Cartesian3(a[0] * d, a[1] * d, a[2] * d));
+  }
+  viewer.scene.requestRender();
+}
+
+function buildUi() {
+  const box = document.getElementById("gates");
+  const row = (label, cls) => {
+    const r = document.createElement("div"); r.className = "row " + (cls || "");
+    r.innerHTML = `<span>${label}</span><input type="range" min="0" max="100" value="0"><output>0%</output>`;
+    box.appendChild(r);
+    return [r.querySelector("input"), r.querySelector("output")];
+  };
+  const sliders = {};
+  for (const g of cfg.gates) {                                  // 個別操作
+    const [inp, out] = row(g.label);
+    sliders[g.id] = [inp, out]; opening[g.id] = 0;
+    inp.oninput = () => { opening[g.id] = inp.value / 100; out.value = inp.value + "%"; applyOpening(); };
+  }
+  for (const grp of cfg.groups) {                               // 連動操作: グループ内の全門を同じ開度に
+    const [inp, out] = row(grp.label, "all");
+    inp.oninput = () => {
+      out.value = inp.value + "%";
+      for (const id of grp.gates) { opening[id] = inp.value / 100; sliders[id][0].value = inp.value; sliders[id][1].value = inp.value + "%"; }
+      applyOpening();
+    };
+  }
+}
+
+async function load(dio) {
+  const ts = await (await fetch(dio ? "output/tileset_diorama.json" : "output/tileset.json")).json();
+  info = ts.asset.extras;
+  center = Cesium.Cartesian3.fromDegrees(info.longitude, info.latitude, 0);
+  const up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(center);
+  const down = Cesium.Matrix4.fromTranslation(Cesium.Cartesian3.multiplyByScalar(up, -info.ellipsoidHeight, new Cesium.Cartesian3()));
+  const modelMatrix = Cesium.Matrix4.multiply(down, Cesium.Matrix4.fromArray(ts.root.transform), new Cesium.Matrix4());
+  // forwardAxis: 単体読み込みの既定(Z)だと 3D Tiles と比べて鉛直軸まわりに90°回るので、Tiles と同じ X に揃える
+  const m = await Cesium.Model.fromGltfAsync({ url: "output/" + ts.root.content.uri, modelMatrix,
+                                               upAxis: Cesium.Axis.Y, forwardAxis: Cesium.Axis.X });
+  document.getElementById("dio").checked = dio;
+  if (model) viewer.scene.primitives.remove(model);
+  model = viewer.scene.primitives.add(m);
+  model.readyEvent.addEventListener(applyOpening);
+}
+function view(name) {
+  const az = Cesium.Math.toRadians(info.azimuthOfModelPlusY_deg);
+  const v = { top:   [0, -89.9, 70],
+              river: [az + Math.PI, -12, 26],     // 川側から岸を見る
+              land:  [az + 0.5, -25, 35] }[name];
+  viewer.camera.lookAt(center, new Cesium.HeadingPitchRange(v[0], Cesium.Math.toRadians(v[1]), v[2]));
+  viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+}
+document.querySelectorAll("#ui button").forEach(b => b.onclick = () => view(b.dataset.v));
+document.getElementById("dio").onchange = e => load(e.target.checked);
+(async () => {
+  cfg = await (await fetch("output/gates.json")).json();
+  buildUi();
+  const q = new URLSearchParams(location.search);
+  await load(!!q.get("dio"));
+  view(q.get("v") || "river");
+})();
+</script>
+</body>
+</html>
